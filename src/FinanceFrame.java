@@ -1,7 +1,6 @@
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
@@ -12,9 +11,6 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
-import javax.swing.SwingUtilities;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
@@ -25,12 +21,7 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
 import java.awt.GridLayout;
-import java.awt.RenderingHints;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -38,26 +29,27 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+/**
+ * 个人记账管理系统的图形主窗口，负责页面展示、账目操作和界面刷新。
+ */
 public class FinanceFrame {
     private static final Color NAVY = new Color(25, 35, 54);
     private static final Color NAVY_LIGHT = new Color(39, 54, 76);
-    private static final Color BACKGROUND = new Color(245, 247, 251);
-    private static final Color TEXT = new Color(35, 45, 63);
-    private static final Color MUTED = new Color(129, 139, 157);
+    static final Color BACKGROUND = new Color(245, 247, 251);
+    static final Color TEXT = new Color(35, 45, 63);
+    static final Color MUTED = new Color(129, 139, 157);
     private static final Color ACCENT = new Color(42, 174, 153);
-    private static final Color INCOME = new Color(38, 157, 125);
-    private static final Color EXPENSE = new Color(224, 105, 105);
-    private static final Color BORDER = new Color(231, 235, 242);
-    private static final Font REGULAR = new Font("Microsoft YaHei UI", Font.PLAIN, 13);
-    private static final Font MEDIUM = new Font("Microsoft YaHei UI", Font.BOLD, 14);
-    private static final Font SMALL = new Font("Microsoft YaHei UI", Font.PLAIN, 11);
+    static final Color INCOME = new Color(38, 157, 125);
+    static final Color EXPENSE = new Color(224, 105, 105);
+    static final Color BORDER = new Color(231, 235, 242);
+    static final Font REGULAR = new Font("Microsoft YaHei UI", Font.PLAIN, 13);
+    static final Font MEDIUM = new Font("Microsoft YaHei UI", Font.BOLD, 14);
+    static final Font SMALL = new Font("Microsoft YaHei UI", Font.PLAIN, 11);
     private static final Font TITLE = new Font("Microsoft YaHei UI", Font.BOLD, 25);
 
     private final LedgerManager manager;
@@ -83,6 +75,11 @@ public class FinanceFrame {
     private JComboBox<String> typeFilter;
     private List<LedgerEntry> visibleRecords = new ArrayList<>();
 
+    /**
+     * 创建个人记账管理系统主窗口并进入财务总览页面。
+     *
+     * @param manager 负责账目管理和持久化的管理器
+     */
     public FinanceFrame(LedgerManager manager) {
         this.manager = manager;
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -93,10 +90,18 @@ public class FinanceFrame {
         navigate("overview");
     }
 
+    /**
+     * 显示主窗口。
+     */
     public void showWindow() {
         frame.setVisible(true);
     }
 
+    /**
+     * 创建包含导航栏、顶部栏和业务页面的根面板。
+     *
+     * @return 主窗口根面板
+     */
     private JPanel createRoot() {
         JPanel root = new JPanel(new BorderLayout());
         root.setBackground(BACKGROUND);
@@ -115,6 +120,11 @@ public class FinanceFrame {
         return root;
     }
 
+    /**
+     * 创建系统标识和页面导航按钮所在的侧边栏。
+     *
+     * @return 侧边导航面板
+     */
     private JPanel createSidebar() {
         JPanel sidebar = new JPanel();
         sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
@@ -186,6 +196,14 @@ public class FinanceFrame {
         return sidebar;
     }
 
+    /**
+     * 创建导航按钮并绑定页面切换事件。
+     *
+     * @param sidebar 侧边栏容器
+     * @param key 页面标识
+     * @param icon 按钮编号
+     * @param label 页面名称
+     */
     private void addNavigationButton(JPanel sidebar, String key, String icon, String label) {
         RoundedButton button = new RoundedButton(icon + "     " + label,
                 new Color(33, 46, 66), new Color(185, 198, 215));
@@ -201,6 +219,11 @@ public class FinanceFrame {
         sidebar.add(Box.createVerticalStrut(7));
     }
 
+    /**
+     * 创建显示当前位置、日期和用户标识的顶部栏。
+     *
+     * @return 顶部信息栏
+     */
     private JPanel createTopBar() {
         JPanel topBar = new JPanel(new BorderLayout());
         topBar.setBackground(Color.WHITE);
@@ -231,6 +254,11 @@ public class FinanceFrame {
         return topBar;
     }
 
+    /**
+     * 创建财务总览页面和其中的统计卡片、图表及最近记录。
+     *
+     * @return 可滚动的财务总览页面
+     */
     private JScrollPane createOverviewPage() {
         JPanel body = pageBody();
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
@@ -273,6 +301,11 @@ public class FinanceFrame {
         return pageWithScroll(body);
     }
 
+    /**
+     * 创建账目流水页面以及搜索、筛选、编辑和删除控件。
+     *
+     * @return 可滚动的账目流水页面
+     */
     private JScrollPane createRecordsPage() {
         JPanel body = pageBody();
         body.add(fullWidth(pageHeading("账目流水", "浏览、搜索和维护全部收支记录",
@@ -288,11 +321,7 @@ public class FinanceFrame {
         searchField.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(BORDER), BorderFactory.createEmptyBorder(9, 12, 9, 12)));
         searchField.putClientProperty("JTextField.placeholderText", "搜索类别或备注");
-        searchField.getDocument().addDocumentListener(new DocumentListener() {
-            public void insertUpdate(DocumentEvent event) { refreshRecords(); }
-            public void removeUpdate(DocumentEvent event) { refreshRecords(); }
-            public void changedUpdate(DocumentEvent event) { refreshRecords(); }
-        });
+        searchField.getDocument().addDocumentListener(new RecordSearchListener(this::refreshRecords));
         typeFilter = new JComboBox<>(new String[]{"全部类型", "收入", "支出"});
         typeFilter.setFont(REGULAR);
         typeFilter.setPreferredSize(new Dimension(140, 39));
@@ -315,17 +344,16 @@ public class FinanceFrame {
 
         recordsModel = tableModel(new String[]{"编号", "日期", "类型", "类别", "金额", "备注"});
         recordsTable = styledTable(recordsModel, 2, 4);
-        recordsTable.addMouseListener(new MouseAdapter() {
-            public void mouseClicked(MouseEvent event) {
-                if (event.getClickCount() == 2) {
-                    editSelectedRecord();
-                }
-            }
-        });
+        recordsTable.addMouseListener(new RecordRowMouseListener(this::editSelectedRecord));
         body.add(fullWidth(tableCard("全部记录", "双击一行可快速编辑", recordsTable, 460), 460));
         return pageWithScroll(body);
     }
 
+    /**
+     * 创建展示累计指标和统计图表的分析页面。
+     *
+     * @return 可滚动的统计分析页面
+     */
     private JScrollPane createAnalysisPage() {
         JPanel body = pageBody();
         body.add(fullWidth(pageHeading("统计分析", "通过趋势和分类了解自己的收支习惯",
@@ -357,6 +385,11 @@ public class FinanceFrame {
         return pageWithScroll(body);
     }
 
+    /**
+     * 创建具有统一背景、边距和自适应布局的页面主体。
+     *
+     * @return 页面主体面板
+     */
     private JPanel pageBody() {
         JPanel body = new PageBody();
         body.setBackground(BACKGROUND);
@@ -364,6 +397,12 @@ public class FinanceFrame {
         return body;
     }
 
+    /**
+     * 为页面主体添加垂直滚动能力。
+     *
+     * @param body 页面主体
+     * @return 包含页面主体的滚动面板
+     */
     private JScrollPane pageWithScroll(JPanel body) {
         JScrollPane scroll = new JScrollPane(body);
         scroll.setBorder(BorderFactory.createEmptyBorder());
@@ -373,6 +412,13 @@ public class FinanceFrame {
         return scroll;
     }
 
+    /**
+     * 将组件包装成横向占满页面并具有固定高度的面板。
+     *
+     * @param component 被包装组件
+     * @param height 面板高度
+     * @return 全宽包装面板
+     */
     private JPanel fullWidth(JComponent component, int height) {
         JPanel wrapper = new JPanel(new BorderLayout());
         wrapper.setOpaque(false);
@@ -383,6 +429,14 @@ public class FinanceFrame {
         return wrapper;
     }
 
+    /**
+     * 创建由主标题、说明文字和右侧操作组件组成的页面标题区。
+     *
+     * @param title 页面主标题
+     * @param subtitle 页面说明
+     * @param action 右侧操作组件
+     * @return 页面标题面板
+     */
     private JPanel pageHeading(String title, String subtitle, JComponent action) {
         JPanel heading = new JPanel(new BorderLayout(12, 0));
         heading.setOpaque(false);
@@ -408,6 +462,16 @@ public class FinanceFrame {
         return heading;
     }
 
+    /**
+     * 创建显示收支指标的统计卡片。
+     *
+     * @param title 指标名称
+     * @param description 指标说明
+     * @param value 数值标签
+     * @param accent 强调颜色
+     * @param icon 图标文字
+     * @return 统计卡片面板
+     */
     private JPanel statCard(String title, String description, JLabel value, Color accent, String icon) {
         SurfacePanel card = new SurfacePanel(new BorderLayout(10, 6));
         card.setBorder(BorderFactory.createEmptyBorder(15, 17, 14, 17));
@@ -439,6 +503,15 @@ public class FinanceFrame {
         return card;
     }
 
+    /**
+     * 创建包含标题、说明和可选图例的图表卡片。
+     *
+     * @param title 卡片标题
+     * @param subtitle 卡片说明
+     * @param chart 图表组件
+     * @param showLegend 是否显示收入支出图例
+     * @return 图表卡片面板
+     */
     private JPanel chartCard(String title, String subtitle, JComponent chart, boolean showLegend) {
         SurfacePanel card = new SurfacePanel(new BorderLayout(0, 9));
         card.setBorder(BorderFactory.createEmptyBorder(15, 17, 14, 17));
@@ -470,6 +543,13 @@ public class FinanceFrame {
         return card;
     }
 
+    /**
+     * 创建包含颜色标记和图例文字的图例项。
+     *
+     * @param text 图例文字
+     * @param color 标记颜色
+     * @return 图例项面板
+     */
     private JPanel legendItem(String text, Color color) {
         JPanel item = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
         item.setOpaque(false);
@@ -484,6 +564,15 @@ public class FinanceFrame {
         return item;
     }
 
+    /**
+     * 创建包含标题和可滚动表格的卡片。
+     *
+     * @param title 卡片标题
+     * @param subtitle 卡片说明
+     * @param table 表格组件
+     * @param height 卡片高度
+     * @return 表格卡片面板
+     */
     private JPanel tableCard(String title, String subtitle, JTable table, int height) {
         SurfacePanel card = new SurfacePanel(new BorderLayout(0, 10));
         card.setBorder(BorderFactory.createEmptyBorder(15, 17, 12, 17));
@@ -512,14 +601,24 @@ public class FinanceFrame {
         return card;
     }
 
+    /**
+     * 创建禁止直接编辑单元格的表格模型。
+     *
+     * @param columns 列名数组
+     * @return 只读表格模型
+     */
     private DefaultTableModel tableModel(String[] columns) {
-        return new DefaultTableModel(columns, 0) {
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
+        return new ReadOnlyTableModel(columns);
     }
 
+    /**
+     * 创建并配置账目表格的样式、表头和单元格渲染器。
+     *
+     * @param model 表格数据模型
+     * @param typeColumn 收支类型列
+     * @param amountColumn 金额列
+     * @return 已配置样式的表格
+     */
     private JTable styledTable(DefaultTableModel model, int typeColumn, int amountColumn) {
         JTable table = new JTable(model);
         table.setFont(REGULAR);
@@ -532,26 +631,7 @@ public class FinanceFrame {
         table.setIntercellSpacing(new Dimension(0, 1));
         table.setFillsViewportHeight(true);
         table.setAutoCreateRowSorter(false);
-        table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
-            public Component getTableCellRendererComponent(JTable source, Object value,
-                    boolean selected, boolean focus, int row, int column) {
-                JLabel label = (JLabel) super.getTableCellRendererComponent(
-                        source, value, selected, focus, row, column);
-                label.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
-                label.setFont(REGULAR);
-                label.setForeground(TEXT);
-                label.setBackground(selected ? new Color(232, 246, 243) : Color.WHITE);
-                if (column == typeColumn) {
-                    label.setForeground("收入".equals(value) ? INCOME : EXPENSE);
-                    label.setFont(MEDIUM);
-                } else if (column == amountColumn) {
-                    Object type = source.getValueAt(row, typeColumn);
-                    label.setForeground("收入".equals(type) ? INCOME : EXPENSE);
-                    label.setFont(MEDIUM);
-                }
-                return label;
-            }
-        });
+        table.setDefaultRenderer(Object.class, new LedgerCellRenderer(typeColumn, amountColumn));
         JTableHeader header = table.getTableHeader();
         header.setFont(SMALL);
         header.setForeground(MUTED);
@@ -567,6 +647,13 @@ public class FinanceFrame {
         return table;
     }
 
+    /**
+     * 创建主要操作按钮。
+     *
+     * @param text 按钮文字
+     * @param action 点击后执行的操作
+     * @return 主要操作按钮
+     */
     private RoundedButton primaryButton(String text, java.awt.event.ActionListener action) {
         RoundedButton button = new RoundedButton(text, ACCENT, Color.WHITE);
         button.setFont(MEDIUM);
@@ -575,6 +662,13 @@ public class FinanceFrame {
         return button;
     }
 
+    /**
+     * 创建次要操作按钮。
+     *
+     * @param text 按钮文字
+     * @param action 点击后执行的操作
+     * @return 次要操作按钮
+     */
     private RoundedButton secondaryButton(String text, java.awt.event.ActionListener action) {
         RoundedButton button = new RoundedButton(text, Color.WHITE, TEXT);
         button.setFont(REGULAR);
@@ -584,6 +678,13 @@ public class FinanceFrame {
         return button;
     }
 
+    /**
+     * 创建用于删除等风险操作的危险按钮。
+     *
+     * @param text 按钮文字
+     * @param action 点击后执行的操作
+     * @return 危险操作按钮
+     */
     private RoundedButton dangerButton(String text, java.awt.event.ActionListener action) {
         RoundedButton button = new RoundedButton(text, new Color(255, 245, 245), EXPENSE);
         button.setFont(REGULAR);
@@ -592,6 +693,11 @@ public class FinanceFrame {
         return button;
     }
 
+    /**
+     * 切换到指定页面，更新导航按钮状态并刷新全部数据。
+     *
+     * @param key 目标页面标识
+     */
     private void navigate(String key) {
         pageLayout.show(pages, key);
         for (Map.Entry<String, RoundedButton> entry : navigationButtons.entrySet()) {
@@ -602,12 +708,18 @@ public class FinanceFrame {
         refreshAll();
     }
 
+    /**
+     * 刷新总览、账目流水和统计分析三个页面。
+     */
     private void refreshAll() {
         refreshOverview();
         refreshRecords();
         refreshAnalysis();
     }
 
+    /**
+     * 根据当前月份和全部账目刷新财务总览页面。
+     */
     private void refreshOverview() {
         if (homeIncomeValue == null) {
             return;
@@ -633,6 +745,9 @@ public class FinanceFrame {
         homeCategories.repaint();
     }
 
+    /**
+     * 根据搜索关键字和收支类型筛选并刷新账目流水表格。
+     */
     private void refreshRecords() {
         if (recordsModel == null) {
             return;
@@ -655,6 +770,9 @@ public class FinanceFrame {
         }
     }
 
+    /**
+     * 根据全部账目刷新累计指标和统计分析图表。
+     */
     private void refreshAnalysis() {
         if (totalIncomeValue == null) {
             return;
@@ -672,6 +790,11 @@ public class FinanceFrame {
         analysisCategories.repaint();
     }
 
+    /**
+     * 显示新增或编辑账目对话框，校验输入并保存结果。
+     *
+     * @param existing 待编辑账目；为 null 时表示新增账目
+     */
     private void showEntryDialog(LedgerEntry existing) {
         JTextField dateField = inputField(existing == null ? LocalDate.now().toString() : existing.getDate().toString());
         JComboBox<String> typeField = new JComboBox<>(new String[]{"支出", "收入"});
@@ -727,6 +850,13 @@ public class FinanceFrame {
         }
     }
 
+    /**
+     * 创建包含说明标签和输入控件的表单行。
+     *
+     * @param labelText 标签文字
+     * @param field 输入控件
+     * @return 表单行面板
+     */
     private JPanel formRow(String labelText, JComponent field) {
         JPanel row = new JPanel(new BorderLayout(0, 5));
         row.setOpaque(false);
@@ -738,6 +868,12 @@ public class FinanceFrame {
         return row;
     }
 
+    /**
+     * 创建统一样式的文本输入框。
+     *
+     * @param value 初始文字
+     * @return 文本输入框
+     */
     private JTextField inputField(String value) {
         JTextField field = new JTextField(value);
         field.setFont(REGULAR);
@@ -747,6 +883,9 @@ public class FinanceFrame {
         return field;
     }
 
+    /**
+     * 打开当前选中账目的编辑对话框。
+     */
     private void editSelectedRecord() {
         LedgerEntry selected = selectedRecord();
         if (selected == null) {
@@ -756,6 +895,9 @@ public class FinanceFrame {
         showEntryDialog(selected);
     }
 
+    /**
+     * 在用户确认后删除当前选中的账目。
+     */
     private void deleteSelectedRecord() {
         LedgerEntry selected = selectedRecord();
         if (selected == null) {
@@ -775,6 +917,11 @@ public class FinanceFrame {
         }
     }
 
+    /**
+     * 获取账目表格中当前选中的账目对象。
+     *
+     * @return 选中的账目；未选择时返回 null
+     */
     private LedgerEntry selectedRecord() {
         if (recordsTable == null) {
             return null;
@@ -786,10 +933,18 @@ public class FinanceFrame {
         return visibleRecords.get(row);
     }
 
+    /**
+     * 显示输入校验或保存错误提示。
+     *
+     * @param message 错误信息
+     */
     private void showValidationError(String message) {
         JOptionPane.showMessageDialog(frame, message, "请检查输入", JOptionPane.WARNING_MESSAGE);
     }
 
+    /**
+     * 请求重绘总览和统计分析页面中的图表。
+     */
     private void refreshCharts() {
         if (homeTrend != null) homeTrend.repaint();
         if (homeCategories != null) homeCategories.repaint();
@@ -797,271 +952,25 @@ public class FinanceFrame {
         if (analysisCategories != null) analysisCategories.repaint();
     }
 
+    /**
+     * 将金额格式化为带人民币符号和千位分隔符的文字。
+     *
+     * @param amount 待格式化金额
+     * @return 保留两位小数的金额文字
+     */
     private static String money(BigDecimal amount) {
         return String.format(Locale.US, "¥%,.2f", amount);
     }
 
+    /**
+     * 根据基础颜色生成带透明度的颜色。
+     *
+     * @param color 基础颜色
+     * @param alpha 透明度分量
+     * @return 新的带透明度颜色
+     */
     private static Color withAlpha(Color color, int alpha) {
         return new Color(color.getRed(), color.getGreen(), color.getBlue(), Math.min(255, alpha));
     }
 
-    private static class SurfacePanel extends JPanel {
-        SurfacePanel(java.awt.LayoutManager layout) {
-            super(layout);
-            setOpaque(false);
-        }
-
-        protected void paintComponent(Graphics graphics) {
-            super.paintComponent(graphics);
-            Graphics2D g = (Graphics2D) graphics.create();
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setColor(Color.WHITE);
-            g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 15, 15);
-            g.setColor(BORDER);
-            g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 15, 15);
-            g.dispose();
-        }
-    }
-
-    private static class PageBody extends JPanel implements javax.swing.Scrollable {
-        private int nextRow;
-
-        PageBody() {
-            setLayout(new java.awt.GridBagLayout());
-        }
-
-        protected void addImpl(Component component, Object constraints, int index) {
-            if (constraints == null) {
-                java.awt.GridBagConstraints grid = new java.awt.GridBagConstraints();
-                grid.gridx = 0;
-                grid.gridy = nextRow++;
-                grid.weightx = 1;
-                grid.fill = java.awt.GridBagConstraints.HORIZONTAL;
-                grid.anchor = java.awt.GridBagConstraints.WEST;
-                super.addImpl(component, grid, index);
-            } else {
-                super.addImpl(component, constraints, index);
-            }
-        }
-
-        public Dimension getPreferredScrollableViewportSize() {
-            return getPreferredSize();
-        }
-
-        public int getScrollableUnitIncrement(java.awt.Rectangle visibleRect, int orientation, int direction) {
-            return 18;
-        }
-
-        public int getScrollableBlockIncrement(java.awt.Rectangle visibleRect, int orientation, int direction) {
-            return Math.max(40, visibleRect.height - 18);
-        }
-
-        public boolean getScrollableTracksViewportWidth() {
-            return true;
-        }
-
-        public boolean getScrollableTracksViewportHeight() {
-            return false;
-        }
-    }
-
-    private static class RoundedButton extends JButton {
-        private Color fill;
-
-        RoundedButton(String text, Color fill, Color foreground) {
-            super(text);
-            this.fill = fill;
-            setForeground(foreground);
-            setBackground(fill);
-            setOpaque(false);
-            setContentAreaFilled(false);
-            setFocusPainted(false);
-            setBorderPainted(false);
-            setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
-            setBorder(BorderFactory.createEmptyBorder(9, 14, 9, 14));
-        }
-
-        void setColors(Color background, Color foreground) {
-            fill = background;
-            setForeground(foreground);
-            repaint();
-        }
-
-        protected void paintComponent(Graphics graphics) {
-            Graphics2D g = (Graphics2D) graphics.create();
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            Color color = fill;
-            if (getModel().isPressed()) {
-                color = color.darker();
-            } else if (getModel().isRollover()) {
-                color = color.brighter();
-            }
-            g.setColor(color);
-            g.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
-            g.dispose();
-            super.paintComponent(graphics);
-        }
-    }
-
-    private static class MonthlyChart extends JPanel {
-        private List<LedgerEntry> entries = Collections.emptyList();
-
-        MonthlyChart() {
-            setOpaque(false);
-            setPreferredSize(new Dimension(420, 185));
-        }
-
-        void setEntries(List<LedgerEntry> entries) {
-            this.entries = new ArrayList<>(entries);
-            repaint();
-        }
-
-        protected void paintComponent(Graphics graphics) {
-            super.paintComponent(graphics);
-            Graphics2D g = (Graphics2D) graphics.create();
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            int left = 43;
-            int right = 10;
-            int top = 13;
-            int bottom = 28;
-            int chartWidth = Math.max(1, getWidth() - left - right);
-            int chartHeight = Math.max(1, getHeight() - top - bottom);
-
-            List<YearMonth> months = new ArrayList<>();
-            YearMonth current = YearMonth.now();
-            for (int i = 5; i >= 0; i--) months.add(current.minusMonths(i));
-            Map<YearMonth, BigDecimal[]> totals = new HashMap<>();
-            for (YearMonth month : months) totals.put(month, new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
-            for (LedgerEntry entry : entries) {
-                YearMonth month = YearMonth.from(entry.getDate());
-                BigDecimal[] values = totals.get(month);
-                if (values != null) {
-                    int index = "收入".equals(entry.getType()) ? 0 : 1;
-                    values[index] = values[index].add(entry.getAmount());
-                }
-            }
-
-            double max = 1;
-            boolean hasData = false;
-            for (BigDecimal[] values : totals.values()) {
-                max = Math.max(max, Math.max(values[0].doubleValue(), values[1].doubleValue()));
-                hasData |= values[0].signum() > 0 || values[1].signum() > 0;
-            }
-            g.setFont(SMALL);
-            for (int line = 0; line <= 3; line++) {
-                int y = top + chartHeight * line / 3;
-                g.setColor(new Color(237, 240, 245));
-                g.drawLine(left, y, left + chartWidth, y);
-                g.setColor(MUTED);
-                String label = hasData ? compactAmount(max * (3 - line) / 3.0) : "0";
-                g.drawString(label, 1, y + 4);
-            }
-            if (!hasData) {
-                g.setColor(MUTED);
-                String empty = "新增记录后显示趋势";
-                int emptyWidth = g.getFontMetrics().stringWidth(empty);
-                g.drawString(empty, left + (chartWidth - emptyWidth) / 2, top + chartHeight / 2);
-                g.dispose();
-                return;
-            }
-
-            int groupWidth = chartWidth / months.size();
-            int barWidth = Math.max(7, Math.min(18, groupWidth / 4));
-            for (int i = 0; i < months.size(); i++) {
-                BigDecimal[] values = totals.get(months.get(i));
-                int center = left + groupWidth * i + groupWidth / 2;
-                int incomeHeight = (int) (chartHeight * values[0].doubleValue() / max);
-                int expenseHeight = (int) (chartHeight * values[1].doubleValue() / max);
-                g.setColor(INCOME);
-                g.fillRoundRect(center - barWidth - 2, top + chartHeight - incomeHeight,
-                        barWidth, Math.max(2, incomeHeight), 7, 7);
-                g.setColor(EXPENSE);
-                g.fillRoundRect(center + 2, top + chartHeight - expenseHeight,
-                        barWidth, Math.max(2, expenseHeight), 7, 7);
-                g.setColor(MUTED);
-                String monthLabel = String.format(Locale.ROOT, "%02d月", months.get(i).getMonthValue());
-                int labelWidth = g.getFontMetrics().stringWidth(monthLabel);
-                g.drawString(monthLabel, center - labelWidth / 2, getHeight() - 5);
-            }
-            g.dispose();
-        }
-
-        private String compactAmount(double value) {
-            if (value >= 10000) return String.format(Locale.US, "%.0f万", value / 10000);
-            if (value >= 1000) return String.format(Locale.US, "%.1f千", value / 1000);
-            return String.format(Locale.US, "%.0f", value);
-        }
-    }
-
-    private static class CategoryChart extends JPanel {
-        private List<LedgerEntry> entries = Collections.emptyList();
-
-        CategoryChart() {
-            setOpaque(false);
-            setPreferredSize(new Dimension(320, 185));
-        }
-
-        void setEntries(List<LedgerEntry> entries) {
-            this.entries = new ArrayList<>(entries);
-            repaint();
-        }
-
-        protected void paintComponent(Graphics graphics) {
-            super.paintComponent(graphics);
-            Graphics2D g = (Graphics2D) graphics.create();
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            Map<String, BigDecimal> totals = new HashMap<>();
-            for (LedgerEntry entry : entries) {
-                if ("支出".equals(entry.getType())) {
-                    totals.put(entry.getCategory(), totals.getOrDefault(entry.getCategory(), BigDecimal.ZERO)
-                            .add(entry.getAmount()));
-                }
-            }
-            List<Map.Entry<String, BigDecimal>> categories = new ArrayList<>(totals.entrySet());
-            categories.sort(Map.Entry.<String, BigDecimal>comparingByValue().reversed());
-            if (categories.isEmpty()) {
-                g.setFont(REGULAR);
-                g.setColor(MUTED);
-                g.drawString("暂无支出记录", 12, Math.max(35, getHeight() / 2));
-                g.dispose();
-                return;
-            }
-
-            int count = Math.min(5, categories.size());
-            int rowHeight = Math.max(30, (getHeight() - 8) / count);
-            int labelWidth = 69;
-            int valueWidth = 65;
-            int barX = labelWidth + 4;
-            int barWidth = Math.max(40, getWidth() - barX - valueWidth - 8);
-            double max = categories.get(0).getValue().doubleValue();
-            Color[] colors = {new Color(86, 167, 225), new Color(90, 190, 164),
-                    new Color(240, 172, 98), new Color(167, 137, 221), new Color(228, 122, 141)};
-
-            g.setFont(SMALL);
-            for (int i = 0; i < count; i++) {
-                Map.Entry<String, BigDecimal> item = categories.get(i);
-                int y = 8 + i * rowHeight;
-                g.setColor(TEXT);
-                String name = item.getKey();
-                if (name.length() > 5) name = name.substring(0, 5) + "…";
-                g.drawString(name, 2, y + 16);
-                g.setColor(new Color(240, 243, 247));
-                g.fillRoundRect(barX, y + 5, barWidth, 13, 8, 8);
-                g.setColor(colors[i % colors.length]);
-                int fillWidth = Math.max(5, (int) (barWidth * item.getValue().doubleValue() / max));
-                g.fillRoundRect(barX, y + 5, fillWidth, 13, 8, 8);
-                g.setColor(MUTED);
-                String value = compactMoney(item.getValue());
-                int valueX = getWidth() - valueWidth + 2;
-                g.drawString(value, valueX, y + 16);
-            }
-            g.dispose();
-        }
-
-        private String compactMoney(BigDecimal amount) {
-            double value = amount.doubleValue();
-            if (value >= 10000) return String.format(Locale.US, "¥%.1f万", value / 10000);
-            return String.format(Locale.US, "¥%.0f", value);
-        }
-    }
 }

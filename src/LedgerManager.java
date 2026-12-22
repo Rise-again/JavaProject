@@ -10,15 +10,28 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
+/**
+ * 管理账目记录，提供查询、统计、增删改和本地文件持久化功能。
+ */
 public class LedgerManager {
     private final Path dataFile = Paths.get("ledger-data.txt");
     private final List<LedgerEntry> entries = new ArrayList<>();
     private int nextId = 1;
 
+    /**
+     * 创建账目管理器并加载已有的本地账本数据。
+     *
+     * @throws IOException 当账本文件无法读取或数据格式错误时抛出
+     */
     public LedgerManager() throws IOException {
         load();
     }
 
+    /**
+     * 获取全部账目，并按日期和编号倒序排列。
+     *
+     * @return 新的账目列表，避免外部直接修改内部集合
+     */
     public List<LedgerEntry> getEntries() {
         List<LedgerEntry> result = new ArrayList<>(entries);
         result.sort(Comparator.comparing(LedgerEntry::getDate).reversed()
@@ -26,6 +39,12 @@ public class LedgerManager {
         return result;
     }
 
+    /**
+     * 获取指定月份的全部账目。
+     *
+     * @param month 指定年月
+     * @return 该月份的账目列表
+     */
     public List<LedgerEntry> getEntriesForMonth(YearMonth month) {
         List<LedgerEntry> result = new ArrayList<>();
         for (LedgerEntry entry : getEntries()) {
@@ -36,6 +55,17 @@ public class LedgerManager {
         return result;
     }
 
+    /**
+     * 新增一条账目并立即保存到本地文件。
+     *
+     * @param date 收支日期
+     * @param type 收支类型
+     * @param category 收支类别
+     * @param amount 收支金额
+     * @param note 备注
+     * @return 新增后的账目对象
+     * @throws IOException 当数据保存失败时抛出
+     */
     public LedgerEntry add(LocalDate date, String type, String category,
                            BigDecimal amount, String note) throws IOException {
         LedgerEntry entry = new LedgerEntry(nextId, date, type, clean(category),
@@ -51,6 +81,18 @@ public class LedgerManager {
         return entry;
     }
 
+    /**
+     * 修改指定编号的账目并保存。
+     *
+     * @param id 账目编号
+     * @param date 新日期
+     * @param type 新收支类型
+     * @param category 新类别
+     * @param amount 新金额
+     * @param note 新备注
+     * @return 找到并修改成功时返回 true，否则返回 false
+     * @throws IOException 当数据保存失败时抛出
+     */
     public boolean update(int id, LocalDate date, String type, String category,
                           BigDecimal amount, String note) throws IOException {
         LedgerEntry entry = findById(id);
@@ -82,6 +124,13 @@ public class LedgerManager {
         return true;
     }
 
+    /**
+     * 删除指定编号的账目并保存。
+     *
+     * @param id 账目编号
+     * @return 找到并删除成功时返回 true，否则返回 false
+     * @throws IOException 当数据保存失败时抛出
+     */
     public boolean delete(int id) throws IOException {
         LedgerEntry entry = findById(id);
         if (entry == null) {
@@ -97,6 +146,13 @@ public class LedgerManager {
         return true;
     }
 
+    /**
+     * 统计指定账目集合中某一收支类型的金额合计。
+     *
+     * @param type 要统计的收支类型
+     * @param source 参与统计的账目集合
+     * @return 金额合计
+     */
     public BigDecimal getTotal(String type, List<LedgerEntry> source) {
         BigDecimal total = BigDecimal.ZERO;
         for (LedgerEntry entry : source) {
@@ -107,6 +163,12 @@ public class LedgerManager {
         return total;
     }
 
+    /**
+     * 根据编号在内部集合中查找账目。
+     *
+     * @param id 账目编号
+     * @return 找到的账目，不存在时返回 null
+     */
     private LedgerEntry findById(int id) {
         for (LedgerEntry entry : entries) {
             if (entry.getId() == id) {
@@ -116,6 +178,11 @@ public class LedgerManager {
         return null;
     }
 
+    /**
+     * 从本地账本文件读取并解析全部账目。
+     *
+     * @throws IOException 当文件读取失败或某行数据格式错误时抛出
+     */
     private void load() throws IOException {
         if (!Files.exists(dataFile)) {
             return;
@@ -144,6 +211,11 @@ public class LedgerManager {
         }
     }
 
+    /**
+     * 将内存中的全部账目写入本地账本文件。
+     *
+     * @throws IOException 当文件写入失败时抛出
+     */
     private void save() throws IOException {
         List<String> lines = new ArrayList<>();
         for (LedgerEntry entry : entries) {
@@ -154,6 +226,12 @@ public class LedgerManager {
         Files.write(dataFile, lines, StandardCharsets.UTF_8);
     }
 
+    /**
+     * 清理文本字段中的制表符、换行符和首尾空白。
+     *
+     * @param value 待清理文本
+     * @return 清理后的文本
+     */
     private String clean(String value) {
         return value.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ').trim();
     }

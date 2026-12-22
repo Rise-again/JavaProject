@@ -3,7 +3,15 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import java.io.IOException;
 
+/**
+ * 个人记账管理系统的程序启动入口。
+ */
 public class Main {
+    /**
+     * 启动个人记账管理系统，并在事件分发线程中创建主窗口。
+     *
+     * @param args 命令行参数，本程序不使用该参数
+     */
     public static void main(String[] args) {
         try {
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
